@@ -48,17 +48,36 @@ public class TgBot implements LongPollingSingleThreadUpdateConsumer {
         long chatId = update.getMessage().getChatId();
         String text = update.getMessage().getText().trim();
 
-        if (
-            "/start".equals(text) ||
-            BTN_CHANGE_GROUP.equals(text) ||
-            "/group".equals(text)
-        ) {
+        if (BTN_CHANGE_GROUP.equals(text) || "/group".equals(text)) {
             awaitingGroup.add(chatId);
             sendText(
                 chatId,
                 "Введи номер своей учебной группы (например, <b>2304</b>):",
                 false
             );
+            return;
+        }
+
+        var savedGroup = userDb.findGroupByChatId(chatId);
+
+        if ("/start".equals(text)) {
+            if (savedGroup.isPresent()) {
+                awaitingGroup.remove(chatId);
+                sendText(
+                    chatId,
+                    "Твоя группа: <b>" +
+                        savedGroup.get() +
+                        "</b>. Выбирай день:",
+                    true
+                );
+            } else {
+                awaitingGroup.add(chatId);
+                sendText(
+                    chatId,
+                    "Привет! Введи номер своей учебной группы (например, <b>2304</b>):",
+                    false
+                );
+            }
             return;
         }
 
@@ -92,7 +111,7 @@ public class TgBot implements LongPollingSingleThreadUpdateConsumer {
                 );
                 default -> sendText(
                     chatId,
-                    "Выбери действие на клавиатуре ниже 👇",
+                    "Выбери действие на клавиатуре ниже",
                     true
                 );
             }
