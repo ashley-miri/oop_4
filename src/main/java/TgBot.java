@@ -14,10 +14,12 @@ import org.telegram.telegrambots.meta.generics.TelegramClient;
 
 public class TgBot implements LongPollingSingleThreadUpdateConsumer {
 
+    //кнопки
     private static final ZoneId MSK_ZONE = ZoneId.of("Europe/Moscow");
     private static final String BTN_TODAY = "Сегодня";
     private static final String BTN_TOMORROW = "Завтра";
     private static final String BTN_CHANGE_GROUP = "Сменить группу";
+    private static final String BTN_EXAMS = "Экзамены";
 
     private final TelegramClient telegramClient;
     private final UserDB userDb;
@@ -81,6 +83,11 @@ public class TgBot implements LongPollingSingleThreadUpdateConsumer {
                 case BTN_TOMORROW -> sendText(
                     chatId,
                     botService.getFormattedSchedule(group, today.plusDays(1)),
+                    true
+                );
+                case BTN_EXAMS -> sendText(
+                    chatId,
+                    botService.getFormattedExams(group),
                     true
                 );
                 default -> sendText(
@@ -149,6 +156,7 @@ public class TgBot implements LongPollingSingleThreadUpdateConsumer {
         row1.add(BTN_TOMORROW);
 
         KeyboardRow row2 = new KeyboardRow();
+        row2.add(BTN_EXAMS);
         row2.add(BTN_CHANGE_GROUP);
 
         return ReplyKeyboardMarkup.builder()

@@ -27,6 +27,8 @@ public class LetiApi {
     private final ObjectMapper mapper;
     private final Map<String, CachedSchedule> scheduleCache =
         new ConcurrentHashMap<>();
+    private final Map<String, CachedExams> examCache =
+        new ConcurrentHashMap<>();
 
     public LetiApi() {
         this.httpClient = HttpClient.newBuilder()
@@ -131,6 +133,47 @@ public class LetiApi {
         Map<Integer, List<Lesson>> days,
         Instant loadedAt
     ) {
+        boolean isExpired() {
+            return (
+                Duration.between(loadedAt, Instant.now()).compareTo(CACHE_TTL) >
+                0
+            );
+        }
+    }
+
+    public List<Exam> getExams(String groupNumber) {
+        CachedExams cached = examCache.get(groupNumber);
+        if (cached != null && !cached.isExpired()) {
+            return cached.exams();
+        }
+
+        String encodedGroup = URLEncoder.encode(
+            groupNumber,
+            StandardCharsets.UTF_8
+        );
+        JsonNode root = fetchJson(
+            BASE_URL + "/exam?groupNumber=" + encodedGroup
+        );
+
+        JsonNode groupNode = root.get(groupNumber);
+        if (groupNode == null || !groupNode.isArray()) {
+            return List.of();
+        }
+
+        List<Exam> exams = new ArrayList<>();
+        try {
+            for (JsonNode examNode : groupNode) {
+                exams.add(mapper.treeToValue(examNode, Exam.class));
+            }
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Ошибка парсинга экзамена из JSON", e);
+        }
+
+        examCache.put(groupNumber, new CachedExams(exams, Instant.now()));
+        return exams;
+    }
+
+    private record CachedExams(List<Exam> exams, Instant loadedAt) {
         boolean isExpired() {
             return (
                 Duration.between(loadedAt, Instant.now()).compareTo(CACHE_TTL) >

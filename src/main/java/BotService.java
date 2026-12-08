@@ -108,6 +108,47 @@ public class BotService {
         return sb.toString().trim();
     }
 
+    public String getFormattedExams(String groupNumber) {
+        List<Exam> exams = apiClient.getExams(groupNumber);
+        if (exams.isEmpty()) {
+            return (
+                "Расписание сессии для группы <b>" +
+                escapeHtml(groupNumber) +
+                "</b> пока не опубликовано."
+            );
+        }
+
+        List<Exam> sorted = exams
+            .stream()
+            .sorted(Comparator.comparingLong(Exam::getTimestamp))
+            .toList();
+
+        StringBuilder sb = new StringBuilder("<b>Экзамены группы ")
+            .append(escapeHtml(groupNumber))
+            .append("</b>\n\n");
+
+        for (Exam exam : sorted) {
+            sb.append("<b>").append(escapeHtml(exam.getDate())).append("</b>");
+            if (exam.getStartTime() != null && !exam.getStartTime().isBlank()) {
+                sb.append(" в ").append(escapeHtml(exam.getStartTime()));
+            }
+            sb.append("\n").append(escapeHtml(exam.getName())).append("\n");
+
+            if (exam.getRoom() != null && !exam.getRoom().isBlank()) {
+                sb.append("Ауд. ")
+                    .append(escapeHtml(exam.getRoom()))
+                    .append("\n");
+            }
+            if (exam.getTeacher() != null && !exam.getTeacher().isBlank()) {
+                sb.append("Преподаватель ")
+                    .append(escapeHtml(exam.getTeacher()))
+                    .append("\n");
+            }
+            sb.append("\n");
+        }
+        return sb.toString().trim();
+    }
+
     private static String capitalize(String s) {
         return s.isEmpty()
             ? s
